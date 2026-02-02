@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Valentine's Quiz</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            background: linear-gradient(135deg, #fce7f3 0%, #fae8ff 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 30px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .heart {
+            position: fixed;
+            font-size: 20px;
+            opacity: 0.3;
+            animation: float linear infinite;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(100vh) rotate(0deg);
+                opacity: 0.3;
+            }
+            50% {
+                opacity: 0.5;
+            }
+            100% {
+                transform: translateY(-100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        .container { 
+            width: 100%; 
+            max-width: 700px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .grid-item {
+            aspect-ratio: 1/1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            font-size: 16px;
+            color: #1f2937;
+            background: #f9fafb;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+        }
+
+        .grid-item:hover:not(.completed) {
+            background: #fce7f3;
+            border-color: #be185d;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(190, 24, 93, 0.2);
+        }
+
+        .grid-item.completed {
+            background: #be185d;
+            color: white;
+            border-color: #be185d;
+            cursor: default;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 20px;
+        }
+
+        .modal-window {
+            background: white;
+            width: 100%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .modal-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: #be185d;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .statement-text {
+            font-size: 17px;
+            line-height: 1.7;
+            color: #374151;
+            margin-bottom: 25px;
+            text-align: left;
+        }
+
+        .question-text {
+            font-size: 19px;
+            line-height: 1.6;
+            margin-bottom: 25px;
+            color: #1f2937;
+            font-weight: 600;
+            text-align: left;
+        }
+
+        .option-btn {
+            width: 100%;
+            margin: 12px 0;
+            padding: 18px 20px;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            background: #f9fafb;
+            color: #1f2937;
+            font-weight: 500;
+            font-size: 16px;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.2s;
+            font-family: 'Times New Roman', Times, serif;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background: #fce7f3;
+            border-color: #be185d;
+            transform: translateX(5px);
+        }
+
+        .option-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        .runaway-btn {
+            position: fixed;
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .response-icon { 
+            font-size: 70px; 
+            margin-bottom: 15px; 
+            text-align: center;
+        }
+
+        .response-title {
+            font-size: 26px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .response-text {
+            font-size: 18px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .next-btn {
+            background: #be185d;
+            color: white;
+            border: none;
+            padding: 15px 50px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 17px;
+            cursor: pointer;
+            box-shadow: 0 5px 20px rgba(190, 24, 93, 0.3);
+            font-family: 'Times New Roman', Times, serif;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .next-btn:hover {
+            background: #9f1653;
+            transform: translateY(-2px);
+            box-shadow: 0 7px 25px rgba(190, 24, 93, 0.4);
+        }
+
+        .completion-message {
+            text-align: center;
+            margin-top: 30px;
+            padding: 25px;
+            background: white;
+            border-radius: 15px;
+            font-size: 20px;
+            font-weight: 700;
+            color: #be185d;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        const DATA = [
+            { 
+                id: 0, 
+                label: "Statistics", 
+                statement: "According to unofficial research conducted by absolutely nobody, most conversations end naturally. People run out of updates. Batteries die. Someone says \"ok\" and disappears peacefully.\n\nThis relationship, however, continued like a software subscription that cannot be cancelled.",
+                q: "What made us different?", 
+                opts: ["We collectively dislike most things", "I am such a great boyfriend", "You are the best girlfriend in the world", "We have become oldies"], 
+                a: 2 
+            },
+            { 
+                id: 1, 
+                label: "Concerning Indeed", 
+                statement: "Researchers have observed that two people, over time, begin to develop identical reactions. They laugh at the same nonsense, get annoyed at the same things, and communicate using one eyebrow and one sigh. Experts call this \"bonding.\" Friends call it \"cliché.\"",
+                q: "What caused this?", 
+                opts: ["We accidentally and eventually became the same person", "No manual was provided", "Years of emotional damage from bad content", "Free will was never part of it"], 
+                a: 0 
+            },
+            { 
+                id: 2, 
+                label: "Constant", 
+                statement: "The Indian Railways is known for many things... and punctuality is not one of them. Which is fascinating, because consistency does exist in the universe—just not where you expect it.",
+                q: "Who has been the most consistent in your life?", 
+                opts: ["Tejas (wink wink)", "Your sleep schedule", "You with your ghar ka khaana", "Your back pain"], 
+                a: 0 
+            },
+            { 
+                id: 3, 
+                label: "Modi Ji", 
+                statement: "In a country where press conferences happen, headlines happen, and promises happen at industrial scale, the market has learned one thing: confidence is not a currency, but it is accepted everywhere. Nirav Modi is a famous businessman known for making big promises and confident statements.",
+                q: "Who has made the biggest promises to you and actually intends to fulfill them?", 
+                opts: ["Tejas – aka Dudu", "The universe during Mercury retrograde", "Horoscope matchmaker aunty", "Aditya Roy Kapur"], 
+                a: 0 
+            },
+            { 
+                id: 4, 
+                label: "Dhak Dhak Karne Lagaa", 
+                statement: "Sensex goes up. Sensex goes down. So do the prices of Tejas Networks. So do gold and silver. Experts are still working on finding the reason. Meanwhile...",
+                q: "Who has handled your moods the best?", 
+                opts: ["Tejas (again???)", "ChatGPT", "Chai", "Yet another Cherry Fig run"], 
+                a: 2 
+            },
+            { 
+                id: 5, 
+                label: "Trust & Understanding", 
+                isTrust: true
+            },
+            { 
+                id: 6, 
+                label: "Geopolitics", 
+                statement: "In an increasingly unstable global environment, the world has witnessed alliances form, dissolve, and occasionally resurface without explanation. Diplomatic equations today are no longer defined by treaties alone, but by endurance—surviving distance, silence, speculation, and unanswered messages. Despite chaos, a few alliances have continued to exist against all odds.",
+                q: "In such uncertain times, which alliance has demonstrated the greatest resilience under unclear terms and prolonged distance?", 
+                opts: ["Modi Ji & Melanie Bhabhi", "Amitabh Bachchan & Rekha", "Bubu & Dudu", "Tejas & Khushi"], 
+                a: 3 
+            },
+            { 
+                id: 7, 
+                label: "Opposition Party", 
+                statement: "Democracies survive on debate, disagreement, and people confidently saying \"facts\" with no citations. In the spirit of national discourse, we now conduct a high-stakes personal poll.",
+                q: "Who argues with you the best, but still somehow makes you feel safe?", 
+                opts: ["Your inner voice at 2 a.m.", "Comment sections", "Your clients", "The one and only, Mr. Tejas Adatiya (Joru ka gulaam)"], 
+                a: 3 
+            },
+            { 
+                id: 8, 
+                label: "Treaty Signing", 
+                statement: "Love is a formal agreement. A legally non-binding but emotionally enforceable contract to be cute, annoying, loyal and slightly delusional together.",
+                q: "Will you be my Valentine?", 
+                opts: ["Obviously yes!", "Umm... no thanks!"], 
+                a: 0,
+                isTreaty: true
+            }
+        ];
+
+        function App() {
+            const [mode, setMode] = useState('grid');
+            const [activeItem, setActiveItem] = useState(null);
+            const [solved, setSolved] = useState([]);
+            const [showResponse, setShowResponse] = useState(false);
+            const [isCorrect, setIsCorrect] = useState(false);
+            const [isTrustPopup, setIsTrustPopup] = useState(false);
+            const [noButtonPos, setNoButtonPos] = useState({ top: '50%', left: '50%' });
+
+            // Generate floating hearts
+            const hearts = Array.from({ length: 15 }, (_, i) => ({
+                id: i,
+                left: Math.random() * 100,
+                delay: Math.random() * 10,
+                duration: 10 + Math.random() * 10
+            }));
+
+            const handleItemClick = (item) => {
+                if (item.isTrust) {
+                    setIsTrustPopup(true);
+                    setSolved([...solved, item.id]);
+                } else if (!solved.includes(item.id)) {
+                    setActiveItem(item);
+                    setMode('quiz');
+                    setNoButtonPos({ top: '50%', left: '50%' }); // Reset position
+                }
+            };
+
+            const handleNoButtonHover = () => {
+                const newTop = Math.random() * 80 + 10; // 10-90%
+                const newLeft = Math.random() * 80 + 10; // 10-90%
+                setNoButtonPos({ top: `${newTop}%`, left: `${newLeft}%` });
+            };
+
+            const checkAnswer = (idx) => {
+                const correct = idx === activeItem.a;
+                setIsCorrect(correct);
+                if (correct) {
+                    setSolved([...solved, activeItem.id]);
+                }
+                setShowResponse(true);
+            };
+
+            const closeResponse = () => {
+                setShowResponse(false);
+                if (isCorrect) setMode('grid');
+            };
+
+            return (
+                <>
+                    {hearts.map(heart => (
+                        <div
+                            key={heart.id}
+                            className="heart"
+                            style={{
+                                left: `${heart.left}%`,
+                                animationDelay: `${heart.delay}s`,
+                                animationDuration: `${heart.duration}s`
+                            }}
+                        >
+                            ❤️
+                        </div>
+                    ))}
+                    
+                    <div className="container">
+                        <div className="grid-container">
+                            {DATA.map(item => (
+                                <div
+                                    key={item.id}
+                                    className={`grid-item ${solved.includes(item.id) ? 'completed' : ''}`}
+                                    onClick={() => handleItemClick(item)}
+                                >
+                                    {solved.includes(item.id) ? "" : item.label}
+                                </div>
+                            ))}
+                        </div>
+
+                        {isTrustPopup && (
+                            <div className="modal-overlay">
+                                <div className="modal-window">
+                                    <div className="response-icon">😡</div>
+                                    <h2 className="response-title" style={{color: '#e11d48'}}>TRUST ALERT!</h2>
+                                    <p className="response-text" style={{fontWeight: 600}}>How dare you question our trust and understanding?</p>
+                                    <button className="next-btn" onClick={() => setIsTrustPopup(false)}>I'm Sorry!</button>
+                                </div>
+                            </div>
+                        )}
+
+                        {mode === 'quiz' && activeItem && !showResponse && (
+                            <div className="modal-overlay">
+                                <div className="modal-window">
+                                    <h3 className="modal-title">{activeItem.label}</h3>
+                                    
+                                    <div className="statement-text">
+                                        {activeItem.statement.split('\n\n').map((para, i) => (
+                                            <p key={i} style={{marginBottom: i < activeItem.statement.split('\n\n').length - 1 ? '15px' : '0'}}>
+                                                {para}
+                                            </p>
+                                        ))}
+                                    </div>
+                                    
+                                    <p className="question-text">{activeItem.q}</p>
+                                    
+                                    {activeItem.isTreaty ? (
+                                        <div style={{position: 'relative', minHeight: '200px'}}>
+                                            <button 
+                                                className="option-btn" 
+                                                onClick={() => checkAnswer(0)}
+                                                style={{position: 'relative', zIndex: 2}}
+                                            >
+                                                A) {activeItem.opts[0]}
+                                            </button>
+                                            <button 
+                                                className="option-btn runaway-btn" 
+                                                onMouseEnter={handleNoButtonHover}
+                                                style={{
+                                                    top: noButtonPos.top,
+                                                    left: noButtonPos.left,
+                                                    transform: 'translate(-50%, -50%)',
+                                                    width: 'auto',
+                                                    minWidth: '200px'
+                                                }}
+                                            >
+                                                B) {activeItem.opts[1]}
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        activeItem.opts.map((o, i) => (
+                                            <button 
+                                                key={i} 
+                                                className="option-btn" 
+                                                onClick={() => checkAnswer(i)}
+                                            >
+                                                {String.fromCharCode(65 + i)}) {o}
+                                            </button>
+                                        ))
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                        {showResponse && (
+                            <div className="modal-overlay">
+                                <div className="modal-window">
+                                    <div className="response-icon">{isCorrect ? '🥳' : '❌'}</div>
+                                    <h2 className="response-title" style={{color: isCorrect ? '#059669' : '#e11d48'}}>
+                                        {isCorrect ? "Correct!" : "Incorrect!"}
+                                    </h2>
+                                    <p className="response-text">
+                                        {isCorrect 
+                                            ? "Well done! That's the right answer." 
+                                            : "Not quite. Try again!"}
+                                    </p>
+                                    <button className="next-btn" onClick={closeResponse}>
+                                        {isCorrect ? "Continue" : "Try Again"}
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {solved.length === 9 && (
+                            <div className="completion-message">
+                                <div style={{fontSize: '18px', fontStyle: 'italic', color: '#9f1653'}}>
+                                    Kyunki tum hi ho, ab tum hi ho, zindagi ab tum hi ho,<br/>
+                                    Chain bhi, mera dard bhi, Meri Aashiqui, ab tum hi ho!! <span style={{fontStyle: 'normal'}}>😭💗</span>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
